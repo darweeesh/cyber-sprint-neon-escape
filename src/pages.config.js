@@ -47,8 +47,14 @@
  *
  * The mainPage value must match a key in the PAGES object exactly.
  */
+import CyberSprint from './pages/CyberSprint';
 
-export const pagesConfig = {
-	Pages: {}
+
+export const PAGES = {
+    "CyberSprint": CyberSprint,
 }
 
+export const pagesConfig = {
+    mainPage: "CyberSprint",
+    Pages: PAGES,
+};
