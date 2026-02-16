@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SKINS, UPGRADES, ACHIEVEMENTS, DAILY_MISSIONS } from '../components/game/GameConstants';
 import { loadGame, saveGame, resetProgress, updateLeaderboard, getDailyMissions } from '../components/game/SaveSystem';
@@ -15,9 +14,8 @@ import SettingsScreen from '../components/game/SettingsScreen';
 import NamePrompt from '../components/game/NamePrompt';
 
 export default function CyberSprint() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const [save, setSave] = useState(() => loadGame());
+  const [screen, setScreen] = useState('menu');
   const [gameResult, setGameResult] = useState(null);
   const [showNamePrompt, setShowNamePrompt] = useState(false);
   const [dailyMissions, setDailyMissions] = useState(null);
@@ -25,6 +23,28 @@ export default function CyberSprint() {
   const saveRef = useRef(save);
 
   useEffect(() => { saveRef.current = save; }, [save]);
+
+  // Browser history integration for Android back button
+  useEffect(() => {
+    const handlePopState = (e) => {
+      const state = e.state?.screen || 'menu';
+      setScreen(state);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    
+    // Initialize with menu state
+    if (!window.history.state) {
+      window.history.replaceState({ screen: 'menu' }, '');
+    }
+
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = useCallback((newScreen) => {
+    setScreen(newScreen);
+    window.history.pushState({ screen: newScreen }, '');
+  }, []);
 
   // First launch name prompt
   useEffect(() => {
@@ -62,9 +82,9 @@ export default function CyberSprint() {
 
   const handlePlay = useCallback(() => {
     if (save.settings.sound) playMenu();
-    navigate('game');
+    navigateTo('game');
     setGameResult(null);
-  }, [save.settings.sound, navigate]);
+  }, [save.settings.sound, navigateTo]);
 
   const handleGameOver = useCallback((result) => {
     const s = saveRef.current;
@@ -139,14 +159,14 @@ export default function CyberSprint() {
 
     persist(updated);
     setGameResult({ ...result, isNewHigh });
-    navigate('gameover');
-  }, [persist, navigate]);
+    navigateTo('gameover');
+  }, [persist, navigateTo]);
 
   const handleRevive = useCallback(() => {
     // Simulated ad revive
-    navigate('game');
+    navigateTo('game');
     setGameResult(null);
-  }, [navigate]);
+  }, [navigateTo]);
 
   const handleBuySkin = useCallback((skinId) => {
     const s = saveRef.current;
@@ -188,8 +208,9 @@ export default function CyberSprint() {
   const handleResetProgress = useCallback(() => {
     const fresh = resetProgress();
     setSave(fresh);
-    navigate('.');
-  }, [navigate]);
+    window.history.go(-(window.history.length - 1));
+    setScreen('menu');
+  }, []);
 
   const handleToggleSetting = useCallback((key) => {
     const s = saveRef.current;
@@ -210,6 +231,10 @@ export default function CyberSprint() {
   };
 
   const transition = { type: 'spring', stiffness: 300, damping: 30 };
+
+  const goBack = useCallback(() => {
+    window.history.back();
+  }, []);
 
   return (
     <div className="fixed inset-0 overflow-hidden select-none"
@@ -243,151 +268,153 @@ export default function CyberSprint() {
         )}
 
         <AnimatePresence mode="wait">
-          <Routes location={location} key={location.pathname}>
-            <Route index element={
-              !showNamePrompt ? (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="h-full">
-                  <MainMenu
-                    save={save}
-                    onPlay={handlePlay}
-                    onShop={() => navigate('shop')}
-                    onProfile={() => navigate('profile')}
-                    onLeaderboard={() => navigate('leaderboard')}
-                    onDailyMissions={() => navigate('missions')}
-                    onSettings={() => navigate('settings')}
-                  />
-                </motion.div>
-              ) : null
-            } />
+          {screen === 'menu' && !showNamePrompt && (
+            <motion.div
+              key="menu"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="h-full">
+              <MainMenu
+                save={save}
+                onPlay={handlePlay}
+                onShop={() => navigateTo('shop')}
+                onProfile={() => navigateTo('profile')}
+                onLeaderboard={() => navigateTo('leaderboard')}
+                onDailyMissions={() => navigateTo('missions')}
+                onSettings={() => navigateTo('settings')}
+              />
+            </motion.div>
+          )}
 
-            <Route path="game" element={
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="h-full">
-                <GameCanvas
-                  save={save}
-                  skinId={save.equippedSkin}
-                  soundEnabled={soundEnabled}
-                  musicEnabled={musicEnabled}
-                  onGameOver={handleGameOver}
-                />
-              </motion.div>
-            } />
+          {screen === 'game' && (
+            <motion.div
+              key="game"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="h-full">
+              <GameCanvas
+                save={save}
+                skinId={save.equippedSkin}
+                soundEnabled={soundEnabled}
+                musicEnabled={musicEnabled}
+                onGameOver={handleGameOver}
+              />
+            </motion.div>
+          )}
 
-            <Route path="gameover" element={
-              gameResult ? (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  className="h-full">
-                  <GameOverScreen
-                    score={gameResult.score}
-                    distance={gameResult.distance}
-                    crystals={gameResult.crystals}
-                    playerName={save.playerName}
-                    isNewHigh={gameResult.isNewHigh}
-                    livesLeft={gameResult.lives}
-                    onRestart={handlePlay}
-                    onMenu={() => navigate('..')}
-                    onRevive={handleRevive}
-                  />
-                </motion.div>
-              ) : null
-            } />
+          {screen === 'gameover' && gameResult && (
+            <motion.div
+              key="gameover"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="h-full">
+              <GameOverScreen
+                score={gameResult.score}
+                distance={gameResult.distance}
+                crystals={gameResult.crystals}
+                playerName={save.playerName}
+                isNewHigh={gameResult.isNewHigh}
+                livesLeft={gameResult.lives}
+                onRestart={handlePlay}
+                onMenu={goBack}
+                onRevive={handleRevive}
+              />
+            </motion.div>
+          )}
 
-            <Route path="shop" element={
-              <motion.div
-                variants={slideVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={transition}
-                className="h-full">
-                <ShopScreen
-                  save={save}
-                  onBuySkin={handleBuySkin}
-                  onBuyUpgrade={handleBuyUpgrade}
-                  onEquipSkin={handleEquipSkin}
-                  onBack={() => navigate('..')}
-                />
-              </motion.div>
-            } />
+          {screen === 'shop' && (
+            <motion.div
+              key="shop"
+              variants={slideVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={transition}
+              className="h-full">
+              <ShopScreen
+                save={save}
+                onBuySkin={handleBuySkin}
+                onBuyUpgrade={handleBuyUpgrade}
+                onEquipSkin={handleEquipSkin}
+                onBack={goBack}
+              />
+            </motion.div>
+          )}
 
-            <Route path="profile" element={
-              <motion.div
-                variants={slideVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={transition}
-                className="h-full">
-                <ProfileScreen
-                  save={save}
-                  onChangeName={handleChangeName}
-                  onReset={handleResetProgress}
-                  onBack={() => navigate('..')}
-                />
-              </motion.div>
-            } />
+          {screen === 'profile' && (
+            <motion.div
+              key="profile"
+              variants={slideVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={transition}
+              className="h-full">
+              <ProfileScreen
+                save={save}
+                onChangeName={handleChangeName}
+                onReset={handleResetProgress}
+                onBack={goBack}
+              />
+            </motion.div>
+          )}
 
-            <Route path="leaderboard" element={
-              <motion.div
-                variants={slideVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={transition}
-                className="h-full">
-                <LeaderboardScreen
-                  leaderboard={save.leaderboard}
-                  onBack={() => navigate('..')}
-                  onRefresh={() => {
-                    const updated = loadGame();
-                    setSave(updated);
-                  }}
-                />
-              </motion.div>
-            } />
+          {screen === 'leaderboard' && (
+            <motion.div
+              key="leaderboard"
+              variants={slideVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={transition}
+              className="h-full">
+              <LeaderboardScreen
+                leaderboard={save.leaderboard}
+                onBack={goBack}
+                onRefresh={() => {
+                  const updated = loadGame();
+                  setSave(updated);
+                }}
+              />
+            </motion.div>
+          )}
 
-            <Route path="missions" element={
-              <motion.div
-                variants={slideVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={transition}
-                className="h-full">
-                <DailyMissionsScreen
-                  missions={dailyMissions || save.dailyMissions}
-                  progress={dailyProgress}
-                  onBack={() => navigate('..')}
-                />
-              </motion.div>
-            } />
+          {screen === 'missions' && (
+            <motion.div
+              key="missions"
+              variants={slideVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={transition}
+              className="h-full">
+              <DailyMissionsScreen
+                missions={dailyMissions || save.dailyMissions}
+                progress={dailyProgress}
+                onBack={goBack}
+              />
+            </motion.div>
+          )}
 
-            <Route path="settings" element={
-              <motion.div
-                variants={slideVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                transition={transition}
-                className="h-full">
-                <SettingsScreen
-                  settings={save.settings || { sound: true, vibration: true, music: true }}
-                  onToggle={handleToggleSetting}
-                  onBack={() => navigate('..')}
-                />
-              </motion.div>
-            } />
-          </Routes>
+          {screen === 'settings' && (
+            <motion.div
+              key="settings"
+              variants={slideVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={transition}
+              className="h-full">
+              <SettingsScreen
+                settings={save.settings || { sound: true, vibration: true, music: true }}
+                onToggle={handleToggleSetting}
+                onBack={goBack}
+              />
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
     </div>
