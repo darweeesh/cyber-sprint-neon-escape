@@ -125,6 +125,17 @@ export default function MainMenu({ save, onPlay, onShop, onProfile, onLeaderboar
           ⚙ Settings
         </button>
 
+        {/* Support Button */}
+        <a href="https://buymeacoffee.com/dashgames99" target="_blank" rel="noopener noreferrer"
+          className="mt-2 px-6 py-2 rounded-lg font-semibold text-xs transition-all active:scale-95"
+          style={{
+            background: 'linear-gradient(135deg, #ffdd00, #ff6600)',
+            color: '#000',
+            boxShadow: '0 0 15px rgba(255,221,0,0.3)',
+          }}>
+          ☕ Support Dev
+        </a>
+
         {/* Runner name */}
         <p className="text-xs mt-1" style={{ color: '#334455' }}>
           {save.playerName} • Best: {Math.floor(save.bestDistance)}m
