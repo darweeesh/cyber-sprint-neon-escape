@@ -62,7 +62,7 @@ export default function CyberSprint() {
 
   const handlePlay = useCallback(() => {
     if (save.settings.sound) playMenu();
-    navigate('/game');
+    navigate('game');
     setGameResult(null);
   }, [save.settings.sound, navigate]);
 
@@ -139,12 +139,12 @@ export default function CyberSprint() {
 
     persist(updated);
     setGameResult({ ...result, isNewHigh });
-    navigate('/gameover');
+    navigate('gameover');
   }, [persist, navigate]);
 
   const handleRevive = useCallback(() => {
     // Simulated ad revive
-    navigate('/game');
+    navigate('game');
     setGameResult(null);
   }, [navigate]);
 
@@ -188,7 +188,7 @@ export default function CyberSprint() {
   const handleResetProgress = useCallback(() => {
     const fresh = resetProgress();
     setSave(fresh);
-    navigate('/');
+    navigate('.');
   }, [navigate]);
 
   const handleToggleSetting = useCallback((key) => {
@@ -244,7 +244,7 @@ export default function CyberSprint() {
 
         <AnimatePresence mode="wait">
           <Routes location={location} key={location.pathname}>
-            <Route path="/" element={
+            <Route index element={
               !showNamePrompt ? (
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -254,17 +254,17 @@ export default function CyberSprint() {
                   <MainMenu
                     save={save}
                     onPlay={handlePlay}
-                    onShop={() => navigate('/shop')}
-                    onProfile={() => navigate('/profile')}
-                    onLeaderboard={() => navigate('/leaderboard')}
-                    onDailyMissions={() => navigate('/missions')}
-                    onSettings={() => navigate('/settings')}
+                    onShop={() => navigate('shop')}
+                    onProfile={() => navigate('profile')}
+                    onLeaderboard={() => navigate('leaderboard')}
+                    onDailyMissions={() => navigate('missions')}
+                    onSettings={() => navigate('settings')}
                   />
                 </motion.div>
               ) : null
             } />
 
-            <Route path="/game" element={
+            <Route path="game" element={
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -280,7 +280,7 @@ export default function CyberSprint() {
               </motion.div>
             } />
 
-            <Route path="/gameover" element={
+            <Route path="gameover" element={
               gameResult ? (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}
@@ -295,14 +295,14 @@ export default function CyberSprint() {
                     isNewHigh={gameResult.isNewHigh}
                     livesLeft={gameResult.lives}
                     onRestart={handlePlay}
-                    onMenu={() => navigate('/')}
+                    onMenu={() => navigate('..')}
                     onRevive={handleRevive}
                   />
                 </motion.div>
               ) : null
             } />
 
-            <Route path="/shop" element={
+            <Route path="shop" element={
               <motion.div
                 variants={slideVariants}
                 initial="initial"
@@ -315,12 +315,12 @@ export default function CyberSprint() {
                   onBuySkin={handleBuySkin}
                   onBuyUpgrade={handleBuyUpgrade}
                   onEquipSkin={handleEquipSkin}
-                  onBack={() => navigate('/')}
+                  onBack={() => navigate('..')}
                 />
               </motion.div>
             } />
 
-            <Route path="/profile" element={
+            <Route path="profile" element={
               <motion.div
                 variants={slideVariants}
                 initial="initial"
@@ -332,12 +332,12 @@ export default function CyberSprint() {
                   save={save}
                   onChangeName={handleChangeName}
                   onReset={handleResetProgress}
-                  onBack={() => navigate('/')}
+                  onBack={() => navigate('..')}
                 />
               </motion.div>
             } />
 
-            <Route path="/leaderboard" element={
+            <Route path="leaderboard" element={
               <motion.div
                 variants={slideVariants}
                 initial="initial"
@@ -347,7 +347,7 @@ export default function CyberSprint() {
                 className="h-full">
                 <LeaderboardScreen
                   leaderboard={save.leaderboard}
-                  onBack={() => navigate('/')}
+                  onBack={() => navigate('..')}
                   onRefresh={() => {
                     const updated = loadGame();
                     setSave(updated);
@@ -356,7 +356,7 @@ export default function CyberSprint() {
               </motion.div>
             } />
 
-            <Route path="/missions" element={
+            <Route path="missions" element={
               <motion.div
                 variants={slideVariants}
                 initial="initial"
@@ -367,12 +367,12 @@ export default function CyberSprint() {
                 <DailyMissionsScreen
                   missions={dailyMissions || save.dailyMissions}
                   progress={dailyProgress}
-                  onBack={() => navigate('/')}
+                  onBack={() => navigate('..')}
                 />
               </motion.div>
             } />
 
-            <Route path="/settings" element={
+            <Route path="settings" element={
               <motion.div
                 variants={slideVariants}
                 initial="initial"
@@ -383,7 +383,7 @@ export default function CyberSprint() {
                 <SettingsScreen
                   settings={save.settings || { sound: true, vibration: true, music: true }}
                   onToggle={handleToggleSetting}
-                  onBack={() => navigate('/')}
+                  onBack={() => navigate('..')}
                 />
               </motion.div>
             } />
