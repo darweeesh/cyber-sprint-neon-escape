@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useCallback } from 'react';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from './GameConstants';
 import { createGameState, updateGame, renderGame, handleInput } from './GameEngine';
-import { startMusic, stopMusic } from './AudioSystem';
+import { stopMusic } from './AudioSystem';
 
 export default function GameCanvas({ save, skinId, onGameOver, soundEnabled, musicEnabled }) {
   const canvasRef = useRef(null);
@@ -15,8 +15,6 @@ export default function GameCanvas({ save, skinId, onGameOver, soundEnabled, mus
     stateRef.current = createGameState(save);
     stateRef.current.playerName = save.playerName;
     gameOverCalled.current = false;
-
-    if (musicEnabled) startMusic(1);
 
     const canvas = canvasRef.current;
     if (!canvas) return;

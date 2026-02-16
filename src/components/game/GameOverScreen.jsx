@@ -30,16 +30,6 @@ export default function GameOverScreen({ score, distance, crystals, playerName, 
     <div className="absolute inset-0 z-30 flex items-center justify-center"
       style={{ background: 'rgba(5,5,20,0.92)', backdropFilter: 'blur(4px)' }}>
       <div className="w-full max-w-xs mx-4 flex flex-col items-center gap-3">
-        {/* Security alert header */}
-        <div className="w-full p-3 rounded-lg text-center" style={{ background: 'rgba(255,0,68,0.15)', border: '1px solid rgba(255,0,68,0.3)' }}>
-          <p className="text-[10px] font-mono" style={{ color: '#ff4466' }}>
-            ⚠ SECURITY ALERT: {logMsg} at Sector {Math.floor(distance / 100)}
-          </p>
-          <p className="text-[9px] font-mono mt-0.5" style={{ color: '#884455' }}>
-            Location: {sector} • Timestamp: {new Date().toISOString().slice(11, 19)}
-          </p>
-        </div>
-
         {/* Score */}
         <div className="text-center">
           {isNewHigh && (
