@@ -319,7 +319,10 @@ export default function CyberSprint() {
                 isNewHigh={gameResult.isNewHigh}
                 livesLeft={gameResult.lives}
                 onRestart={handlePlay}
-                onMenu={goBack}
+                onMenu={() => {
+                  setScreen('menu');
+                  window.history.pushState({ screen: 'menu' }, '');
+                }}
                 onRevive={handleRevive}
               />
             </motion.div>
