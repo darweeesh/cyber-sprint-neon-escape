@@ -1,5 +1,6 @@
-// Save/Load system using localStorage
-const SAVE_KEY = 'cybersprint_save';
+// Save/Load system — routes through the Playables SDK cloud save when
+// running inside Playables, and falls back to localStorage otherwise.
+import { loadSavedData, saveData } from '@/lib/playablesSdk';
 
 const defaultSave = () => ({
   playerName: 'Runner-77',
@@ -23,20 +24,28 @@ const defaultSave = () => ({
   settings: { sound: true, vibration: true, music: true },
 });
 
+// MUST await loadData before the first saveData call.
+let loadPromise = null;
+
 export function loadGame() {
-  const raw = localStorage.getItem(SAVE_KEY);
-  if (!raw) return defaultSave();
-  const saved = JSON.parse(raw);
-  return { ...defaultSave(), ...saved };
+  loadPromise = loadSavedData();
+  return defaultSave();
 }
 
-export function saveGame(data) {
-  localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+export async function loadGameAsync() {
+  const saved = await (loadPromise ?? loadSavedData());
+  return { ...defaultSave(), ...(saved || {}) };
+}
+
+export async function saveGame(data) {
+  await (loadPromise ?? Promise.resolve());
+  await saveData(data);
 }
 
 export function resetProgress() {
-  localStorage.removeItem(SAVE_KEY);
-  return defaultSave();
+  const fresh = defaultSave();
+  saveData(fresh);
+  return fresh;
 }
 
 export function updateLeaderboard(leaderboard, name, score, distance) {

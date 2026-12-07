@@ -1,5 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { COLORS, MEDAL_COLORS } from './GameConstants';
+
+// Buttons stay disabled for a moment after the screen appears so a stray
+// tap/swipe from the fatal hit can't instantly trigger continue/restart.
+const INPUT_LOCK_MS = 700;
 
 const SECTORS = ['Neon District', 'Circuit Valley', 'Firewall Core', 'Data Nexus', 'Quantum Gate', 'Shadow Grid', 'Pulse Highway', 'Chrome Wastes'];
 const LOG_MESSAGES = [
@@ -26,10 +30,22 @@ export default function GameOverScreen({ score, distance, crystals, playerName, 
   const sector = SECTORS[Math.floor(distance / 500) % SECTORS.length];
   const logMsg = LOG_MESSAGES[Math.floor(Math.random() * LOG_MESSAGES.length)];
 
+  const [locked, setLocked] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setLocked(false), INPUT_LOCK_MS);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center"
       style={{ background: 'rgba(5,5,20,0.92)', backdropFilter: 'blur(4px)' }}>
       <div className="w-full max-w-xs mx-4 flex flex-col items-center gap-3">
+        {/* Banner */}
+        <p className="text-2xl font-black tracking-[0.3em]"
+          style={{ color: COLORS.neonMagenta, textShadow: `0 0 20px ${COLORS.neonMagenta}, 0 0 40px ${COLORS.neonMagenta}66` }}>
+          GAME OVER
+        </p>
+
         {/* Score */}
         <div className="text-center">
           {isNewHigh && (
@@ -63,35 +79,35 @@ export default function GameOverScreen({ score, distance, crystals, playerName, 
           </div>
         )}
 
-        {/* Revive option */}
-        {livesLeft === 0 && (
-          <button onClick={onRevive}
-            className="w-full py-3 rounded-lg font-bold text-sm transition-all active:scale-95"
-            style={{
-              background: 'linear-gradient(135deg, #ff6600, #ff0066)',
-              color: '#fff',
-              boxShadow: '0 0 15px rgba(255,100,0,0.3)',
-            }}>
-            ▶ Watch Ad → +1 Life + Continue
-          </button>
-        )}
-
-        {/* Buttons */}
-        <button onClick={onRestart}
-          className="w-full py-3 rounded-xl font-black text-base tracking-wider transition-all active:scale-95"
+        {/* Primary action: back to main menu */}
+        <button onClick={onMenu} disabled={locked}
+          className="w-full py-3 rounded-xl font-black text-base tracking-wider transition-all active:scale-95 disabled:opacity-40"
           style={{
             background: `linear-gradient(135deg, ${COLORS.neonCyan}, ${COLORS.neonMagenta})`,
             color: '#fff',
             boxShadow: `0 0 20px ${COLORS.neonCyan}33`,
           }}>
-          ▶ RUN AGAIN
+          ← MAIN MENU
         </button>
 
-        <button onClick={onMenu}
-          className="py-2 text-xs font-semibold transition-all active:scale-95"
-          style={{ color: '#667788' }}>
-          ← Main Menu
+        <button onClick={onRestart} disabled={locked}
+          className="w-full py-2.5 rounded-lg font-semibold text-sm transition-all active:scale-95 disabled:opacity-40"
+          style={{
+            background: 'rgba(255,255,255,0.05)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            color: '#aabbcc',
+          }}>
+          ▶ Run Again
         </button>
+
+        {/* Revive option */}
+        {livesLeft === 0 && (
+          <button onClick={onRevive} disabled={locked}
+            className="py-2 text-xs font-semibold transition-all active:scale-95 disabled:opacity-40"
+            style={{ color: '#ff8833' }}>
+            Watch Ad → +1 Life + Continue
+          </button>
+        )}
 
         <p className="text-[9px] font-mono" style={{ color: '#334455' }}>
           {playerName} • Run #{Date.now().toString(36).slice(-6).toUpperCase()}

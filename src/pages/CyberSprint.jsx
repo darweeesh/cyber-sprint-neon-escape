@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SKINS, UPGRADES, ACHIEVEMENTS, DAILY_MISSIONS } from '../components/game/GameConstants';
-import { loadGame, saveGame, resetProgress, updateLeaderboard, getDailyMissions } from '../components/game/SaveSystem';
+import { loadGame, loadGameAsync, saveGame, resetProgress, updateLeaderboard, getDailyMissions } from '../components/game/SaveSystem';
 import { playMenu } from '../components/game/AudioSystem';
+import { firstFrameReady, gameReady, onPause, onResume, isAudioEnabled, onAudioEnabledChange, sendScore } from '@/lib/playablesSdk';
 import GameCanvas from '../components/game/GameCanvas';
 import MainMenu from '../components/game/MainMenu';
 import GameOverScreen from '../components/game/GameOverScreen';
@@ -15,14 +16,47 @@ import NamePrompt from '../components/game/NamePrompt';
 
 export default function CyberSprint() {
   const [save, setSave] = useState(() => loadGame());
+  const [saveLoaded, setSaveLoaded] = useState(false);
   const [screen, setScreen] = useState('menu');
   const [gameResult, setGameResult] = useState(null);
   const [showNamePrompt, setShowNamePrompt] = useState(false);
   const [dailyMissions, setDailyMissions] = useState(null);
   const [dailyProgress, setDailyProgress] = useState({});
+  const [platformPaused, setPlatformPaused] = useState(false);
+  const [platformAudioEnabled, setPlatformAudioEnabled] = useState(true);
   const saveRef = useRef(save);
 
   useEffect(() => { saveRef.current = save; }, [save]);
+
+  // Resolve the real save (cloud save in Playables, localStorage otherwise)
+  // before rendering gameplay, then signal the platform the game is ready.
+  useEffect(() => {
+    let cancelled = false;
+    firstFrameReady();
+    loadGameAsync().then((loaded) => {
+      if (cancelled) return;
+      setSave(loaded);
+      setShowNamePrompt(loaded.totalRuns === 0 && loaded.crystals === 0);
+      setSaveLoaded(true);
+      gameReady();
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Platform pause/resume: MUST stop all execution on pause, only via the SDK
+  // callbacks (never the Page Visibility API).
+  useEffect(() => {
+    const offPause = onPause(() => setPlatformPaused(true));
+    const offResume = onResume(() => setPlatformPaused(false));
+    return () => { offPause(); offResume(); };
+  }, []);
+
+  // Platform (YouTube) mute setting overrides in-game sound toggles.
+  useEffect(() => {
+    setPlatformAudioEnabled(isAudioEnabled());
+    const off = onAudioEnabledChange((enabled) => setPlatformAudioEnabled(enabled));
+    return off;
+  }, []);
 
   // Browser history integration for Android back button
   useEffect(() => {
@@ -46,14 +80,9 @@ export default function CyberSprint() {
     window.history.pushState({ screen: newScreen }, '');
   }, []);
 
-  // First launch name prompt
+  // Init daily missions (once the real save has loaded)
   useEffect(() => {
-    const raw = localStorage.getItem('cybersprint_save');
-    if (!raw) setShowNamePrompt(true);
-  }, []);
-
-  // Init daily missions
-  useEffect(() => {
+    if (!saveLoaded) return;
     const dm = getDailyMissions(save, DAILY_MISSIONS);
     setDailyMissions(dm.missions);
     setDailyProgress(dm.isNew ? {} : dm.progress);
@@ -67,7 +96,7 @@ export default function CyberSprint() {
       setSave(updated);
       saveGame(updated);
     }
-  }, []);
+  }, [saveLoaded]);
 
   const persist = useCallback((updated) => {
     setSave(updated);
@@ -158,6 +187,7 @@ export default function CyberSprint() {
     }
 
     persist(updated);
+    sendScore(updated.highScore);
     setGameResult({ ...result, isNewHigh });
     navigateTo('gameover');
   }, [persist, navigateTo]);
@@ -221,8 +251,8 @@ export default function CyberSprint() {
     persist(updated);
   }, [persist]);
 
-  const soundEnabled = save.settings?.sound !== false;
-  const musicEnabled = save.settings?.music !== false;
+  const soundEnabled = save.settings?.sound !== false && platformAudioEnabled;
+  const musicEnabled = save.settings?.music !== false && platformAudioEnabled;
 
   const slideVariants = {
     initial: { x: '100%', opacity: 0 },
@@ -299,6 +329,7 @@ export default function CyberSprint() {
                 skinId={save.equippedSkin}
                 soundEnabled={soundEnabled}
                 musicEnabled={musicEnabled}
+                platformPaused={platformPaused}
                 onGameOver={handleGameOver}
               />
             </motion.div>
